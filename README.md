@@ -37,14 +37,20 @@ npm run seed
 `npm run seed` populates **Velmora Park**, 24 3D stadium sections (including **Section 110 Kestrel Corner** and **Section 113 Kestrel Stand · Row H · Seat 15**), ~4,500 interactive 3D seats, the flagship match **Velmora City v Greenhaven (13 Mar 2027 · 15:00 UTC)**, realistic historical orders/tickets, demo role accounts, a **10,000-seat sample CSV** (`server/sample-data/velmora-10000-seats.csv`), and a **3D `.glb` asset** (`server/sample-data/velmora-preview.glb`).
 
 ### 3. Build & Run the Full Project
-With MongoDB running and dependencies installed, run this once from the project root:
+With MongoDB running, build the frontend and install both app packages:
 ```bash
 npm run build
 ```
-This builds the frontend and then starts the backend API and frontend preview together. Press `Ctrl+C` to stop both.
+Then start the API and built frontend together:
+```bash
+npm start
+```
+The backend serves the frontend on `http://localhost:5000`. Press `Ctrl+C` to stop it.
+
+For a Render Web Service, set **Build Command** to `npm run build` and **Start Command** to `npm start`. Configure `MONGODB_URI` in the Render environment variables. The build command exits after building; the start command serves both the app and API on Render's assigned port.
 
 Open:
-- **3D Ticketing Engine**: `http://localhost:5173`
+- **3D Ticketing Engine**: `http://localhost:5000`
 - **Swagger OpenAPI Docs**: `http://localhost:5000/api/docs`
 - **Health Diagnostics**: `http://localhost:5000/api/v1/health`
 

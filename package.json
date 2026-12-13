@@ -11,7 +11,8 @@
     "dev:client": "npm --prefix client run dev",
     "start:server": "npm --prefix server start",
     "build:client": "npm --prefix client run build",
-    "build": "node scripts/build-and-run.js",
+    "build": "npm run install:all && npm run build:client",
+    "start": "node server/src/server.js",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "verify:api": "bash scripts/test-api.sh"
