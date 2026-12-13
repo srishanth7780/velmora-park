@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
@@ -6,6 +7,7 @@ import { z } from 'zod';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const serverRoot = path.resolve(__dirname, '../..');
+const runtimeRoot = process.env.VERCEL ? path.join(os.tmpdir(), 'velmora-park') : serverRoot;
 
 dotenv.config({ path: path.join(serverRoot, '.env') });
 
@@ -53,17 +55,25 @@ export const env = {
   ...parsed.data,
   isProd: parsed.data.NODE_ENV === 'production',
   isDev: parsed.data.NODE_ENV === 'development',
-  corsOrigins: parsed.data.CORS_ORIGINS.split(',')
-    .map((o) => o.trim())
-    .filter(Boolean),
+  corsOrigins: [
+    ...parsed.data.CORS_ORIGINS.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+    ...[process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+      .filter(Boolean)
+      .map((host) => {
+        const url = host.includes('://') ? host : `https://${host}`;
+        return new URL(url).origin;
+      }),
+  ],
   paths: {
     root: serverRoot,
-    logs: path.join(serverRoot, 'src', 'logs'),
-    uploads: path.join(serverRoot, 'uploads'),
-    manifests: path.join(serverRoot, 'uploads', 'manifests'),
-    assets: path.join(serverRoot, 'uploads', 'assets'),
-    errorReports: path.join(serverRoot, 'uploads', 'error-reports'),
-    tickets: path.join(serverRoot, 'generated-tickets'),
+    logs: path.join(runtimeRoot, 'src', 'logs'),
+    uploads: path.join(runtimeRoot, 'uploads'),
+    manifests: path.join(runtimeRoot, 'uploads', 'manifests'),
+    assets: path.join(runtimeRoot, 'uploads', 'assets'),
+    errorReports: path.join(runtimeRoot, 'uploads', 'error-reports'),
+    tickets: path.join(runtimeRoot, 'generated-tickets'),
     sampleData: path.join(serverRoot, 'sample-data'),
   },
 };

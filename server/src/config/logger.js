@@ -3,7 +3,8 @@ import winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
 import { env } from './env.js';
 
-fs.mkdirSync(env.paths.logs, { recursive: true });
+const isVercel = Boolean(process.env.VERCEL);
+if (!isVercel) fs.mkdirSync(env.paths.logs, { recursive: true });
 
 const jsonFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSS' }),
@@ -22,28 +23,30 @@ const devConsoleFormat = winston.format.combine(
   })
 );
 
-const errorRotateTransport = new DailyRotateFile({
-  dirname: env.paths.logs,
-  filename: 'error-%DATE%.log',
-  datePattern: 'YYYY-MM-DD',
-  level: 'error',
-  zippedArchive: true,
-  maxSize: '20m',
-  maxFiles: '14d',
-  format: jsonFormat,
-});
-
-const combinedRotateTransport = new DailyRotateFile({
-  dirname: env.paths.logs,
-  filename: 'combined-%DATE%.log',
-  datePattern: 'YYYY-MM-DD',
-  zippedArchive: true,
-  maxSize: '50m',
-  maxFiles: '14d',
-  format: jsonFormat,
-});
-
-const transports = [errorRotateTransport, combinedRotateTransport];
+const transports = [];
+if (!isVercel) {
+  transports.push(
+    new DailyRotateFile({
+      dirname: env.paths.logs,
+      filename: 'error-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      level: 'error',
+      zippedArchive: true,
+      maxSize: '20m',
+      maxFiles: '14d',
+      format: jsonFormat,
+    }),
+    new DailyRotateFile({
+      dirname: env.paths.logs,
+      filename: 'combined-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      zippedArchive: true,
+      maxSize: '50m',
+      maxFiles: '14d',
+      format: jsonFormat,
+    })
+  );
+}
 
 if (!env.isProd) {
   transports.push(

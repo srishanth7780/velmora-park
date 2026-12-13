@@ -36,21 +36,33 @@ npm run seed
 ```
 `npm run seed` populates **Velmora Park**, 24 3D stadium sections (including **Section 110 Kestrel Corner** and **Section 113 Kestrel Stand · Row H · Seat 15**), ~4,500 interactive 3D seats, the flagship match **Velmora City v Greenhaven (13 Mar 2027 · 15:00 UTC)**, realistic historical orders/tickets, demo role accounts, a **10,000-seat sample CSV** (`server/sample-data/velmora-10000-seats.csv`), and a **3D `.glb` asset** (`server/sample-data/velmora-preview.glb`).
 
-### 3. Build & Run the Full Project
-With MongoDB running, build the frontend and install both app packages:
-```bash
-npm run build
-```
-Then start the API and built frontend together:
-```bash
-npm start
-```
-The backend serves the frontend on `http://localhost:5000`. Press `Ctrl+C` to stop it.
+### 3. Run Locally
+Open two terminals in the project root:
 
-For a Render Web Service, set **Build Command** to `npm run build` and **Start Command** to `npm start`. Configure `MONGODB_URI` in the Render environment variables. The build command exits after building; the start command serves both the app and API on Render's assigned port.
+**Terminal 1 — Backend API (`http://localhost:5000`):**
+```bash
+npm run dev:server
+```
+
+**Terminal 2 — Frontend (`http://localhost:5173`):**
+```bash
+npm run dev:client
+```
+
+### Deploy with Vercel Services
+The root `vercel.json` defines two services: the Vite client handles all non-API paths, while the Express server handles `/api/*`. The browser calls the API through the same public origin (`/api/v1`), so no service binding is needed.
+
+Configure these environment variables for the Vercel project:
+- `MONGODB_URI`
+- `JWT_ACCESS_SECRET`
+- `JWT_REFRESH_SECRET`
+- `QR_HMAC_SECRET`
+- `COOKIE_SECURE=true`
+
+Vercel deployment hostnames are added to the server's CORS allowlist automatically. If you use a custom domain, add its origin to `CORS_ORIGINS`.
 
 Open:
-- **3D Ticketing Engine**: `http://localhost:5000`
+- **3D Ticketing Engine**: `http://localhost:5173`
 - **Swagger OpenAPI Docs**: `http://localhost:5000/api/docs`
 - **Health Diagnostics**: `http://localhost:5000/api/v1/health`
 

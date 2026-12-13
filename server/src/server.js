@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createApp } from './app.js';
+import app from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
@@ -44,7 +44,6 @@ async function gracefulShutdown(signal) {
 async function bootstrap() {
   try {
     await connectDB();
-    const app = createApp();
     server = http.createServer(app);
 
     server.listen(env.PORT, () => {
