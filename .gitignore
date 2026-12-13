@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.env
+server/logs/*.log
+server/logs/*.gz
+server/src/logs/*
+!server/src/logs/.gitkeep
+server/uploads/
+server/generated-tickets/
+.DS_Store
+Thumbs.db

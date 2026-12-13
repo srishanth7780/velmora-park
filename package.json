@@ -1,0 +1,22 @@
+{
+  "name": "velmora-park-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Velmora Park — 3D Interactive Stadium Ticketing Engine (MERN + React Three Fiber)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "seed": "npm --prefix server run seed",
+    "generate:csv": "npm --prefix server run generate:csv",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:server": "npm --prefix server start",
+    "build:client": "npm --prefix client run build",
+    "build": "node scripts/build-and-run.js",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "verify:api": "bash scripts/test-api.sh"
+  },
+  "dependencies": {
+    "docker": "^1.0.0"
+  }
+}

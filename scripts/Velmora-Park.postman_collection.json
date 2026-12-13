@@ -1,0 +1,262 @@
+{
+  "info": {
+    "name": "Velmora Park — 3D Interactive Stadium Ticketing Engine API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete Postman v2.1 collection covering all 8 backend engineering pillars of Velmora Park."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "eventId", "value": "" },
+    { "key": "seatId", "value": "" },
+    { "key": "holdId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "ticketId", "value": "" },
+    { "key": "qrPayload", "value": "" },
+    { "key": "jobId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. System & Health",
+      "item": [
+        {
+          "name": "Health Check (Mongo Ping, ACID Mode, Active Holds)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth & Session Security",
+      "item": [
+        {
+          "name": "Login (Fan Demo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j?.data?.accessToken) pm.collectionVariables.set('accessToken', j.data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"fan@velmora.park\",\"password\":\"Fan@2027!\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login (Admin Demo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j?.data?.accessToken) pm.collectionVariables.set('accessToken', j.data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"admin@velmora.park\",\"password\":\"Admin@2027!\"}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Rotate Refresh Token Cookie",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/refresh" }
+        },
+        {
+          "name": "Active Sessions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/users/me/sessions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. 3D Stadium & Events",
+      "item": [
+        {
+          "name": "List Events (Full-Text Search)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j?.data?.events?.[0]?._id) pm.collectionVariables.set('eventId', j.data.events[0]._id);"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/events?search=Velmora" }
+        },
+        {
+          "name": "3D Stadium Bowl Overview ($facet Aggregation)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/events/{{eventId}}/stadium-overview" }
+        },
+        {
+          "name": "Section 113 3D Seats (Filter + Sort)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const avail = j?.data?.seats?.find(s => s.status === 'available');",
+                  "if (avail) pm.collectionVariables.set('seatId', avail._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/events/{{eventId}}/sections/113/seats?status=available&price[gte]=50&price[lte]=130&sort=price,-sightlineScore"
+          }
+        },
+        {
+          "name": "360-Degree Eye-Level Seat POV",
+          "request": { "method": "GET", "url": "{{baseUrl}}/events/{{eventId}}/seats/{{seatId}}/pov" }
+        }
+      ]
+    },
+    {
+      "name": "4. ACID Holds & Idempotent Checkout",
+      "item": [
+        {
+          "name": "Create 10-Min Atomic Seat Hold",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j?.data?.hold?._id) pm.collectionVariables.set('holdId', j.data.hold._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"eventId\":\"{{eventId}}\",\"seatIds\":[\"{{seatId}}\"]}" },
+            "url": "{{baseUrl}}/holds"
+          }
+        },
+        {
+          "name": "Atomic Idempotent Checkout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j?.data?.order?._id) pm.collectionVariables.set('orderId', j.data.order._id);",
+                  "if (j?.data?.tickets?.[0]?._id) pm.collectionVariables.set('ticketId', j.data.tickets[0]._id);",
+                  "if (j?.data?.tickets?.[0]?.qrPayload) pm.collectionVariables.set('qrPayload', j.data.tickets[0].qrPayload);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Idempotency-Key", "value": "postman-idem-{{$timestamp}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"holdId\":\"{{holdId}}\",\"paymentMethod\":{\"brand\":\"Visa\",\"last4\":\"4242\"}}"
+            },
+            "url": "{{baseUrl}}/orders"
+          }
+        },
+        {
+          "name": "Download QR PDF E-Ticket",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/orders/{{orderId}}/tickets/{{ticketId}}/pdf"
+          }
+        },
+        {
+          "name": "Atomic Refund Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"reason\":\"Schedule change\"}" },
+            "url": "{{baseUrl}}/orders/{{orderId}}/refund"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Gate Verification, Streaming ETL & Analytics",
+      "item": [
+        {
+          "name": "Verify HMAC QR Ticket (Gate Staff/Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"qrPayload\":\"{{qrPayload}}\",\"gateName\":\"Gate A · North Turnstile\",\"commitCheckIn\":true}"
+            },
+            "url": "{{baseUrl}}/tickets/verify"
+          }
+        },
+        {
+          "name": "Box-Office Analytics ($facet + $bucket)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/analytics/box-office/{{eventId}}"
+          }
+        },
+        {
+          "name": "Stream Box-Office Sales Export (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/admin/events/{{eventId}}/export-sales?format=csv"
+          }
+        },
+        {
+          "name": "HTTP 206 Byte-Range 3D Asset Stream",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Range", "value": "bytes=0-1023" }],
+            "url": "{{baseUrl}}/admin/assets/velmora-preview.glb"
+          }
+        },
+        {
+          "name": "Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/admin/audit-logs?limit=25"
+          }
+        }
+      ]
+    }
+  ]
+}
